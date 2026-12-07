@@ -1,6 +1,17 @@
 ---
+/**
+ * Request Service form — embeds HousecallPro's hosted lead-capture iframe.
+ *
+ * Previously a native form that opened the user's mail client via mailto:.
+ * Now HCP handles lead capture directly so submissions land in the HCP lead
+ * inbox automatically — no email-client dependency, mobile-safe, and the
+ * lead appears alongside the rest of James's CRM workflow.
+ *
+ * The outer card + heading remain unchanged so per-page context ("Request
+ * service in Norwood", "Request AC Repair", etc.) still renders above the
+ * iframe. Pages that don't need the card chrome can pass variant="inline".
+ */
 import { SITE } from "~/lib/site";
-import Icon from "./Icon.astro";
 
 interface Props {
   variant?: "inline" | "card";
@@ -12,13 +23,21 @@ const {
   heading = "Request Service",
   subheading = "Tell us what you need. We'll call to confirm within the hour."
 } = Astro.props;
+
+// HCP embed identifiers — same across every instance of the form.
+const HCP_ORG_NAME = "James-A-Dalelis-Plumbing--Hvac-LLC";
+const HCP_TOKEN = "09975b178edb476ba2517d51b03952b1";
+const HCP_SCRIPT_SRC = `https://online-booking.housecallpro.com/script.js?token=${HCP_TOKEN}&orgName=${HCP_ORG_NAME}`;
+const HCP_IFRAME_SRC = `https://book.housecallpro.com/lead-form/${HCP_ORG_NAME}/${HCP_TOKEN}`;
 ---
 
 <div class={variant === "card" ? "relative" : ""}>
-  <div class={variant === "card"
-    ? "relative rounded-2xl p-8 lg:p-10"
-    : ""}
-    style={variant === "card" ? "background: var(--color-cream); border: 1px solid color-mix(in oklab, var(--color-ink) 8%, transparent); box-shadow: var(--shadow-soft);" : ""}>
+  <div
+    class={variant === "card" ? "relative rounded-2xl p-8 lg:p-10" : ""}
+    style={variant === "card"
+      ? "background: var(--color-cream); border: 1px solid color-mix(in oklab, var(--color-ink) 8%, transparent); box-shadow: var(--shadow-soft);"
+      : ""}
+  >
     {variant === "card" && (
       <>
         <span class="eyebrow">Fast response</span>
@@ -27,69 +46,35 @@ const {
       </>
     )}
 
-    <form class="mt-6 space-y-4" data-request-form action={SITE.emailMailto} method="post">
-      <div class="grid sm:grid-cols-2 gap-4">
-        <div>
-          <label class="label" for="name">Your name</label>
-          <input id="name" name="name" type="text" required class="input" placeholder="Jane Smith" />
-        </div>
-        <div>
-          <label class="label" for="phone">Phone</label>
-          <input id="phone" name="phone" type="tel" required class="input" placeholder="(617) 555-0100" />
-        </div>
-      </div>
-      <div class="grid sm:grid-cols-2 gap-4">
-        <div>
-          <label class="label" for="service">Service needed</label>
-          <select id="service" name="service" class="input" required>
-            <option value="">Select a service</option>
-            <option>Emergency — no heat / no AC</option>
-            <option>AC repair</option>
-            <option>AC installation</option>
-            <option>Heating repair</option>
-            <option>Furnace / boiler install</option>
-            <option>Water heater</option>
-            <option>Plumbing — fixture</option>
-            <option>Plumbing — leak</option>
-            <option>Maintenance / tune-up</option>
-            <option>Other</option>
-          </select>
-        </div>
-        <div>
-          <label class="label" for="zip">ZIP code</label>
-          <input id="zip" name="zip" type="text" inputmode="numeric" pattern="[0-9]{5}" maxlength="5" required class="input" placeholder="02062" />
-        </div>
-      </div>
-      <div>
-        <label class="label" for="message">Message (optional)</label>
-        <textarea id="message" name="message" rows="3" class="input" placeholder="Tell us a bit about the problem…"></textarea>
-      </div>
-      <button type="submit" class="btn btn-accent w-full sm:w-auto mt-2">
-        Request Service
-        <Icon name="arrow-right" size="1em" />
-      </button>
-      <p class="text-xs mt-3" style="color: var(--color-slate);">
-        Prefer to call? <a href={SITE.phoneTel} class="underline" style="color: var(--color-ink);">{SITE.phone}</a> · 24/7 emergency service.
-      </p>
-    </form>
+    {/* HousecallPro Lead Capture — hosted iframe, no mailto fallback */}
+    <div class="hcp-lead-wrap mt-6">
+      <iframe
+        id="hcp-lead-iframe"
+        src={HCP_IFRAME_SRC}
+        title="Request service — HousecallPro lead form"
+        loading="lazy"
+      ></iframe>
+    </div>
+
+    <p class="text-xs mt-4" style="color: var(--color-slate);">
+      Prefer to call? <a href={SITE.phoneTel} class="underline" style="color: var(--color-ink);">{SITE.phone}</a> · 24/7 emergency service.
+    </p>
   </div>
 </div>
 
-<script>
-  // Progressive enhancement: open mail client with prefilled body
-  const form = document.querySelector<HTMLFormElement>("[data-request-form]");
-  form?.addEventListener("submit", (e) => {
-    e.preventDefault();
-    const data = new FormData(form);
-    const name = data.get("name");
-    const phone = data.get("phone");
-    const service = data.get("service");
-    const zip = data.get("zip");
-    const message = data.get("message") || "";
-    const subject = encodeURIComponent(`Service Request — ${service}`);
-    const body = encodeURIComponent(
-      `Name: ${name}\nPhone: ${phone}\nZIP: ${zip}\nService: ${service}\n\n${message}`
-    );
-    window.location.href = `mailto:dalelismechanical@gmail.com?subject=${subject}&body=${body}`;
-  });
-</script>
+<script is:inline async src={HCP_SCRIPT_SRC}></script>
+
+<style>
+  .hcp-lead-wrap {
+    /* Fluid width, HCP's embed script posts iframe resize messages for height.
+       min-height prevents layout shift during initial load. */
+    width: 100%;
+  }
+  .hcp-lead-wrap iframe {
+    width: 100%;
+    min-height: 620px;
+    border: 0;
+    display: block;
+    background: transparent;
+  }
+</style>
