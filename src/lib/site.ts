@@ -45,7 +45,7 @@ export const SITE = {
   facebook: "https://www.facebook.com/dalelisplumbing/",
 
   // Site URL
-  url: "https://www.dalelismechanicalco.com",
+  url: "https://www.dalelismechanical.com",
 };
 
 export const BRANDS_HVAC = [
